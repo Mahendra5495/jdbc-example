@@ -11,8 +11,10 @@ public class DbConnection {
         String password = System.getenv("DB_PASS");
         try {
             return DriverManager.getConnection(url, user, password);
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
+        }
+        catch (SQLException e) {
+            System.out.println(e.getMessage());
+            return null;
         }
     }
 }

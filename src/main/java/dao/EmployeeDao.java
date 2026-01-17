@@ -70,4 +70,60 @@ public class EmployeeDao {
             return MutationResult.FAILED;
         }
     }
+    public MutationResult updateSalary(Connection connection, Long id, Double newSalary){
+        if(id == null || newSalary == null){
+            throw new IllegalArgumentException("ID and Salary cannot be null.");
+        }
+        String getSalaryQuery = "SELECT salary FROM employees WHERE id = ? AND active = true";
+        try{
+            connection.setAutoCommit(false);
+            try(PreparedStatement statement = connection.prepareStatement(getSalaryQuery)){
+                statement.setLong(1, id);
+                try(ResultSet rs = statement.executeQuery()){
+                    if(!rs.next()){
+                        connection.rollback();
+                        return MutationResult.NOT_FOUND;
+                    }
+                    double salary = rs.getDouble("salary");
+                    if(newSalary < salary){
+                        connection.rollback();
+                        throw  new IllegalArgumentException("Salary needs to be higher than current salary.");
+                    }
+
+                }
+            }
+
+            String updateSalaryQuery = "UPDATE employees SET salary = ? WHERE id = ? AND active = true";
+            try(PreparedStatement statement = connection.prepareStatement(updateSalaryQuery)){
+                statement.setDouble(1, newSalary);
+                statement.setLong(2, id);
+                int updatedCount = statement.executeUpdate();
+
+                if(updatedCount > 0){
+                    connection.commit();
+                    return MutationResult.SUCCESS;
+                } else{
+                   connection.rollback();
+                   return MutationResult.NOT_FOUND;
+                }
+            }
+        }catch (SQLException e){
+            try {
+                connection.setAutoCommit(true);
+            }catch (SQLException rollbackEx){
+                System.out.println(rollbackEx.getMessage());
+            }
+            System.out.println(e.getMessage());
+            return MutationResult.FAILED;
+        } catch (Exception ex){
+            System.out.println("Exception: " + ex.getMessage());
+            return MutationResult.FAILED;
+        }  finally {
+            try {
+                connection.setAutoCommit(true);
+            }catch (SQLException e){
+                System.out.println(e.getMessage());
+            }
+        }
+    }
 }
